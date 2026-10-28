@@ -15,7 +15,7 @@
 """Send the Go2 a NavigateToPose goal once it walks, and report how it went.
 
     ros2 run go2_vf_bringup send_goal.py X Y [YAW] [--frame map] [--timeout 180]
-    ros2 run go2_vf_bringup send_goal.py --world blocks        # the scenario's goal (fw_bringup/worlds)
+    ros2 run go2_vf_bringup send_goal.py --world cave          # the scenario's goal (worlds/scenarios.json)
 
 Waits for gait_manager's ~/ready (the robot stands and walks), then for Nav2's navigate_to_pose
 action, sends the goal and prints the result, the time it took and the final distance to the goal
@@ -46,10 +46,12 @@ LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability
 
 
 def scenario_goal(world):
-    """(x, y) of the scenario's last waypoint, from fw_bringup/worlds/scenarios.json."""
-    path = os.path.join(get_package_share_directory('fw_bringup'), 'worlds', 'scenarios.json')
-    with open(path, encoding='utf-8') as stream:
-        scenarios = json.load(stream)
+    """(x, y) of the scenario's last waypoint: this package's worlds/scenarios.json, then fw_bringup's."""
+    scenarios = {}
+    for package in ('fw_bringup', 'go2_vf_bringup'):  # ours last, so ours win
+        path = os.path.join(get_package_share_directory(package), 'worlds', 'scenarios.json')
+        with open(path, encoding='utf-8') as stream:
+            scenarios.update(json.load(stream))
     if world not in scenarios:
         raise SystemExit(f'unknown world {world!r}; one of: {", ".join(sorted(scenarios))}')
     x, y = scenarios[world]['waypoints'][-1][:2]

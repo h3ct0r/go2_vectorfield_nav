@@ -45,7 +45,12 @@ def _default_policies_dir():
 
 
 ARGS = (
-    ('world', 'blocks', 'a terrain scenario of fw_bringup/worlds (flat, blocks, hall, curbs, ...)'),
+    (
+        'world',
+        'blocks',
+        "this package's worlds (cave, office, warehouse), fw_bringup's (flat, blocks, hall, curbs, stairs_low, ...) "
+        'or a MuJoCo scene file',
+    ),
     ('headless', 'false', 'run unitree_mujoco without a display (its viewer renders into Xvfb)'),
     ('gait', 'free_walk', 'the walking policy: free_walk | classic_walk'),
     ('lio', 'true', 'BIEVR-LIO on the Mid-360: map -> odom; false: map is odom'),
@@ -57,6 +62,12 @@ ARGS = (
     ('domain', '1', "unitree_sdk2's DDS domain (apart from ROS_DOMAIN_ID)"),
     ('extra_params', '', 'more Nav2 overlay files, space separated (nav2.launch.py)'),
 )
+
+
+def _world(name):
+    """This package's worlds/mujoco/<name>.xml when it exists, else the name (fw_bringup's worlds) or a path."""
+    ours = os.path.join(get_package_share_directory('go2_vf_bringup'), 'worlds', 'mujoco', f'{name}.xml')
+    return ours if os.path.isfile(ours) else name
 
 
 def _include(package, launch_file, arguments):
@@ -76,7 +87,7 @@ def setup(context):
                 'sim': 'mujoco',
                 'controller': 'fw_rl',
                 'start_sim': 'true',
-                'world': cfg['world'],
+                'world': _world(cfg['world']),
                 'headless': cfg['headless'],
                 'policies_dir': cfg['policies_dir'],
                 'domain': cfg['domain'],

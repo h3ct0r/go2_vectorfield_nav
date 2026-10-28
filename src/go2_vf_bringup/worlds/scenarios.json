@@ -1,0 +1,95 @@
+{
+  "cave": {
+    "title": "Winding cave",
+    "description": "A 2.4-3.2 m wide tunnel that winds for 26 m with two 5.5 m chambers, rough tilted walls with outcrops, a ceiling at 2.2 m, stalagmites in the chambers and rubble (12-30 cm) along the walls. Structure everywhere for the LIO; the field contours the rubble and the outcrops.",
+    "ground": 0.0,
+    "waypoints": [
+      [
+        3.76,
+        -1.1
+      ],
+      [
+        9.66,
+        -1.38
+      ],
+      [
+        15.52,
+        -2.25
+      ],
+      [
+        21.41,
+        -3.0
+      ],
+      [
+        23.76,
+        -2.38
+      ]
+    ],
+    "features": {
+      "length_m": 26,
+      "min_width_m": 2.3,
+      "ceiling_m": 2.2
+    },
+    "geoms": 85
+  },
+  "office": {
+    "title": "Office floor",
+    "description": "A 2.2 m corridor with four rooms on each side behind 1 m doors, desks, chairs and cabinets inside, cabinets, crates and plants narrowing the corridor. The goal is inside the last room on the left, through its door.",
+    "ground": 0.0,
+    "waypoints": [
+      [
+        6.0,
+        0.0
+      ],
+      [
+        12.0,
+        0.0
+      ],
+      [
+        18.3,
+        0.0
+      ],
+      [
+        18.3,
+        2.1
+      ],
+      [
+        17.6,
+        4.1
+      ]
+    ],
+    "features": {
+      "door_width_m": 1.0,
+      "corridor_width_m": 2.2
+    },
+    "geoms": 63
+  },
+  "warehouse": {
+    "title": "Warehouse aisles",
+    "description": "Four rack rows 2.4 m high with 2.4 m aisles and one cross aisle, pallets and crates half-blocking the aisles, columns, and a loading area with crates by the east door. The goal is at the east end of the north aisle: through the middle aisle, the cross aisle and the north aisle, past the pallets.",
+    "ground": 0.0,
+    "waypoints": [
+      [
+        8.0,
+        0.0
+      ],
+      [
+        13.7,
+        0.0
+      ],
+      [
+        13.7,
+        3.6
+      ],
+      [
+        23.5,
+        3.6
+      ]
+    ],
+    "features": {
+      "aisle_width_m": 2.4,
+      "rack_height_m": 2.4
+    },
+    "geoms": 36
+  }
+}
