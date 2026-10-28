@@ -8,8 +8,8 @@ What a navigation stack needs from the Go2's RL controller
 Stands the robot up, waits for localization, switches to the walking policy and reports
 readiness, on the controller's own `/fw_rl_controller/event` and `/fw_rl_controller/mode` topics:
 
-```
-damping --stand_up_down--> standing --(still for stand_hold)--> map -> base resolves --free_walk--> walking
+```text
+damping -> (stand_up_down) -> standing -> (still for stand_hold) -> map -> base resolves -> (free_walk) -> walking
 ```
 
 | Topic / service | Type | Meaning |
@@ -34,4 +34,6 @@ Velocity commands do not pass through here: Nav2 publishes to `/fw_rl_controller
 directly, which the controller consumes only while a walking policy runs and drops after 1 s.
 A client that must not send goals before the robot walks waits on `~/ready`.
 
-The state machine lives in `gait_logic.py` without ROS; `pytest` runs its tests anywhere.
+The state machine lives in `gait_logic.py` without ROS dependencies, so its tests run with plain `pytest`.
+
+See [docs/architecture.md](../../docs/architecture.md#start-up-sequence) for how the gait manager fits into the start-up.

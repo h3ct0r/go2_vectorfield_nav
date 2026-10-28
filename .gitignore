@@ -17,3 +17,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
+# Editor state (VS Code writes a large symbol index here)
+.vscode/

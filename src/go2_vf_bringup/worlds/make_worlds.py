@@ -65,6 +65,7 @@ class Geom:
     pos: tuple
     rpy: tuple = (0.0, 0.0, 0.0)
     color: tuple = COLORS['wall']
+    group: int = 0  # MuJoCo geom group: 3 and up are hidden in the viewer, still seen by the lidars
 
 
 @dataclass
@@ -213,7 +214,8 @@ def cave(rng):
                         roll=rng.uniform(-0.3, 0.3),
                     )
                 )
-    # end cap behind the goal, and a ceiling slab per segment 2.2 m up; the Mid-360 sees both
+    # end cap behind the goal, and a ceiling slab per segment 2.2 m up (geom group 3: hidden in the
+    # viewer and the docs' renders, still ray-cast by the lidars, so the Mid-360 sees it)
     (ex, ey), (ax, ay) = points[-1], points[-2]
     yaw = math.atan2(ey - ay, ex - ax)
     geoms.append(
@@ -235,6 +237,7 @@ def cave(rng):
                 COLORS['rock_dark'],
             )
         )
+        geoms[-1].group = 3  # hidden in the viewer and renders; the lidars still see it
     # chambers: stalagmites off the centreline, to go around
     for c in chambers:
         cx, cy = points[c]
@@ -430,7 +433,7 @@ def geom_xml(g):
         size = fmt((g.size[0], 0.5 * g.size[1]))
     return (
         f'    <geom type="{g.kind}" size="{size}" pos="{fmt(g.pos)}" quat="{fmt(quat(g.rpy))}" '
-        f'rgba="{fmt(g.color)} 1" friction="{FRICTION} 1 1"/>'
+        f'rgba="{fmt(g.color)} 1" friction="{FRICTION} 1 1"' + (f' group="{g.group}"' if g.group else '') + '/>'
     )
 
 
@@ -475,12 +478,17 @@ def plot(sc, path):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle, Polygon
 
-    fig, ax = plt.subplots(figsize=(9, 6))
+    # 1200 x 800 px at 100 dpi, the docs' image size; large text, since the README shows it at a third
+    plt.rcParams.update({'font.size': 20, 'axes.labelsize': 20, 'legend.fontsize': 18})
+    fig, ax = plt.subplots(figsize=(12, 8))
+    xs_all, ys_all = [0.0], [0.0]
     for g in sc.geoms:
         if g.pos[2] - 0.5 * (g.size[2] if g.kind == 'box' else g.size[1]) > 1.5:
             continue  # ceilings: above the costmap's 1.5 m
         if g.kind == 'cylinder':
             ax.add_patch(Circle(g.pos[:2], g.size[0], color=g.color))
+            xs_all += [g.pos[0] - g.size[0], g.pos[0] + g.size[0]]
+            ys_all += [g.pos[1] - g.size[0], g.pos[1] + g.size[0]]
             continue
         sx, sy = 0.5 * g.size[0], 0.5 * g.size[1]
         c, s_ = math.cos(g.rpy[2]), math.sin(g.rpy[2])
@@ -489,19 +497,25 @@ def plot(sc, path):
             for dx, dy in ((-sx, -sy), (sx, -sy), (sx, sy), (-sx, sy))
         ]
         ax.add_patch(Polygon(corners, closed=True, color=g.color))
+        xs_all += [x for x, _ in corners]
+        ys_all += [y for _, y in corners]
     xs, ys = zip(*([(0.0, 0.0)] + list(sc.waypoints)), strict=True)
-    ax.plot(xs, ys, 'o--', color='tab:blue', lw=1.5, ms=4, label='waypoints')
-    ax.plot(0, 0, '>', color='tab:green', ms=12, label='start')
-    ax.plot(xs[-1], ys[-1], '*', color='tab:red', ms=14, label='goal')
-    ax.set_aspect('equal')
-    ax.autoscale()
-    ax.set_title(f'{sc.title} ({sc.name})')
+    ax.plot(xs, ys, 'o--', color='#1f6feb', lw=3.0, ms=8, label='route')
+    ax.plot(0, 0, '>', color='#2da44e', ms=22, label='start')
+    ax.plot(xs[-1], ys[-1], '*', color='#cf222e', ms=28, label='goal')
+    # fit the 3:2 frame around everything, with a 1 m margin
+    x0, x1, y0, y1 = min(xs_all) - 1.0, max(xs_all) + 1.0, min(ys_all) - 1.0, max(ys_all) + 1.0
+    cx, cy, w, h = 0.5 * (x0 + x1), 0.5 * (y0 + y1), x1 - x0, y1 - y0
+    w, h = max(w, 1.5 * h), max(h, w / 1.5)
+    ax.set_xlim(cx - 0.5 * w, cx + 0.5 * w)
+    ax.set_ylim(cy - 0.5 * h, cy + 0.5 * h)
+    ax.set_aspect('equal', adjustable='box')
     ax.set_xlabel('x [m]')
     ax.set_ylabel('y [m]')
-    ax.legend(loc='upper right')
-    ax.grid(alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(path, dpi=110)
+    ax.legend(loc='upper left', framealpha=0.9)
+    ax.grid(alpha=0.25)
+    fig.subplots_adjust(left=0.08, right=0.99, bottom=0.1, top=0.99)
+    fig.savefig(path, dpi=100)
     plt.close(fig)
 
 

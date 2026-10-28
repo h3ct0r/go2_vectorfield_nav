@@ -1,0 +1,29 @@
+# markdownlint configuration (markdownlint-cli2 in pre-commit), after vectorfield_nav2's.
+default: true
+
+# Prose is not hard-wrapped, and tables run long.
+MD013: false
+
+# Inline HTML: only badges, captions and the README's gallery table.
+MD033:
+  allowed_elements:
+    - a
+    - b
+    - br
+    - code
+    - img
+    - p
+    - sub
+    - table
+    - tbody
+    - td
+    - th
+    - thead
+    - tr
+
+# Repeated headings are fine in different sections.
+MD024:
+  siblings_only: true
+
+# Table pipe spacing is cosmetic.
+MD060: false

@@ -15,6 +15,11 @@ repos:
       - id: ruff
         args: [--fix]
       - id: ruff-format
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.17.2
+    hooks:
+      - id: markdownlint-cli2
+        exclude: ^src/(vectorfield_nav2|unitree_firmware_rl)/
   - repo: https://github.com/koalaman/shellcheck-precommit
     rev: v0.10.0
     hooks:

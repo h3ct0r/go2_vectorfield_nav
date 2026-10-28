@@ -1,24 +1,47 @@
 # go2_vf_bringup
 
-The Unitree Go2 navigating with Nav2's global planner and the vector-field controller
-([`vectorfield_nav2_controller`](https://github.com/h3ct0r/vectorfield_nav2)) as the local planner,
-on [`unitree_firmware_rl`](https://github.com/h3ct0r/unitree_firmware_rl)'s MuJoCo stack.
+Launch files, Nav2 configuration, RViz view and test environments for running the Unitree Go2 with the
+[vectorfield_nav2](https://github.com/h3ct0r/vectorfield_nav2) controller on the
+[unitree_firmware_rl](https://github.com/h3ct0r/unitree_firmware_rl) MuJoCo stack.
 
-```
-ros2 launch go2_vf_bringup sim.launch.py world:=cave          # sim + gait manager + LIO + Nav2 + RViz
-ros2 run go2_vf_bringup send_goal.py --world cave             # the scenario's goal, or: send_goal.py 3 0
+## Usage
+
+Start the simulation, localization, Nav2 and RViz in an environment:
+
+```bash
+ros2 launch go2_vf_bringup sim.launch.py world:=cave
 ```
 
-| File | What |
+Send the environment's reference goal, or any position in the `map` frame:
+
+```bash
+ros2 run go2_vf_bringup send_goal.py --world cave
+```
+
+```bash
+ros2 run go2_vf_bringup send_goal.py 3.0 0.0
+```
+
+Launch arguments are documented in [docs/configuration.md](../../docs/configuration.md).
+
+## Contents
+
+| Path | Description |
 |---|---|
-| `config/vectorfield_overlay.yaml` | the controller and velocity-smoother overlay merged onto `fw_bringup/config/nav2_go2.yaml` |
-| `launch/nav2.launch.py` | merge + validate (vf-tune) + `fw_bringup/launch/nav2.launch.py controller:=file` |
-| `launch/sim.launch.py` | `fw_rl.launch.py` (MuJoCo, L1 + Mid-360), `gait_manager`, `lio.launch.py`, Nav2, RViz |
-| `rviz/go2_vf.rviz` | fixed frame `map`: robot, clouds, costmaps, `/plan`, `/FollowPath/*` |
-| `worlds/make_worlds.py` | generates `worlds/mujoco/{cave,office,warehouse}.xml` and `worlds/scenarios.json`; `--plot DIR` draws top views |
-| `scripts/send_goal.py` | waits for `gait_manager/ready`, sends `NavigateToPose`, reports time and final distance; `--world` takes this package's scenarios and the firmware's |
-| `test/test_params.py` | the merged parameters pass the controller's validator |
-| `test/test_worlds.py` | the committed worlds match the generator, parse, and keep a clear start and a reachable goal |
-| `test/test_sim_nav.py` | headless flat-ground run to a goal (`-DGO2_VF_SIM_TESTS=ON`) |
+| `launch/sim.launch.py` | The whole stack: `fw_rl.launch.py` with the L1 and Mid-360 lidars, `gait_manager`, `lio.launch.py`, Nav2, RViz |
+| `launch/nav2.launch.py` | Merges the overlay onto the firmware's Nav2 parameters, validates the result and starts Nav2 |
+| `config/vectorfield_overlay.yaml` | Controller and velocity smoother parameters for the Go2 |
+| `rviz/go2_vf.rviz` | RViz view following the robot: model, clouds, costmaps, global plan, vector field |
+| `scripts/send_goal.py` | Waits for the robot to walk, sends `NavigateToPose`, reports time and final distance |
+| `worlds/make_worlds.py` | Generates the cave, office and warehouse scenes and `worlds/scenarios.json`; `--plot` draws top views |
+| `worlds/render_worlds.py` | Renders a 3D view of each environment for the documentation |
 
-See the repository README for the architecture, the frames and the tuning notes.
+## Tests
+
+| Test | Checks |
+|---|---|
+| `test/test_params.py` | The merged parameters keep the firmware's costmaps and pass the controller's validator |
+| `test/test_worlds.py` | The committed scenes match the generator, parse, keep the start clear and the goal in range |
+| `test/test_sim_nav.py` | Headless run to a goal on flat ground; registered with `-DGO2_VF_SIM_TESTS=ON` |
+
+See the [repository README](../../README.md) and [docs/](../../docs/) for the architecture and tuning.
