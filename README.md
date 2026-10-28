@@ -7,6 +7,14 @@ MuJoCo, with lidar-inertial odometry (BIEVR-LIO) for a `map` frame. All of it in
 devcontainer, on the pattern of
 [ros2_devcontainer_docker_compose](https://github.com/h3ct0r/ros2_devcontainer_docker_compose).
 
+<p align="center">
+  <img src="docs/img/blocks.gif" width="720" alt="The Go2 following a Nav2 path through the blocks world with the vector-field controller; RViz shows the field arrows, the costmaps and the plan">
+</p>
+<p align="center">
+  <img src="docs/img/blocks_rviz.png" width="48%" alt="RViz: the vector field around the robot, the local and global costmaps and the global plan">
+  <img src="docs/img/blocks_mujoco.png" width="48%" alt="unitree_mujoco: the Go2 in the blocks world">
+</p>
+
 ```mermaid
 flowchart LR
   subgraph plant["unitree_firmware_rl: the same path as the real robot"]
@@ -28,29 +36,67 @@ flowchart LR
 
 ## Quick start
 
-Needs Docker (Desktop on macOS, or Engine on Linux) and SSH access to the two source repositories
+Needs Docker (Desktop on macOS with 6+ CPUs and 8+ GB for the VM, or Engine on Linux), `vcstool`
+(`pip install vcstool` or `brew install vcstool`) and SSH access to the two source repositories
 (`unitree_firmware_rl` is private).
 
 ```bash
+git clone git@github.com:h3ct0r/go2_vectorfield_nav.git && cd go2_vectorfield_nav
 cp .env.example .env                       # settings; ./dev.sh status shows what they resolve to
-pip install vcstool                        # or: brew install vcstool
 vcs import src < go2_vf_nav.repos          # vectorfield_nav2, unitree_firmware_rl
 ./dev.sh build                             # the image (docker/Dockerfile): 15-60 min the first time
 ./dev.sh up                                # the container; or "Reopen in Container" in VS Code
-./dev.sh shell                             # a shell inside; the first time: scripts/post_create.sh
+./dev.sh shell                             # a shell inside
+scripts/post_create.sh                     # once: import, rosdep, colcon build (VS Code runs it for you)
 ```
 
-`scripts/post_create.sh` (VS Code runs it on creation) imports the sources, resolves dependencies
-and builds the workspace. Then, in the container:
+## Running
+
+Inside the container (`./dev.sh shell`, VS Code's terminal, or `ssh -p 3032 ubuntu@localhost`), the
+workspace is already sourced:
 
 ```bash
-ros2 launch go2_vf_bringup sim.launch.py world:=blocks     # sim + gait manager + LIO + Nav2 + RViz
-ros2 run go2_vf_bringup send_goal.py --world blocks        # the scenario's goal; or: send_goal.py 3 0
+ros2 launch go2_vf_bringup sim.launch.py world:=blocks
 ```
 
-On macOS the simulator's window and RViz open on the container's desktop:
-http://localhost:3090/?autoconnect=true (the ports are in `.env`). `headless:=true` runs the
-simulator without a display, `rviz:=false` without RViz, `lio:=false` with `map` = `odom`.
+starts, in this order: unitree_mujoco with the Go2 and the chosen world, `ros2_control` with the
+RL controller, the simulated L1 and Mid-360 lidars, the gait manager, BIEVR-LIO, Nav2 and RViz.
+The simulator's window and RViz open on the container's desktop at
+http://localhost:3090/?autoconnect=true (the ports are in `.env`; on Linux with host networking
+they open on your own display). After 10-20 s the robot stands up, holds still while the LIO
+initialises, then starts the walking policy; `gait_manager/state` goes `walking`.
+
+Then give it a goal, with RViz's **Nav2 Goal** tool or from a second shell:
+
+```bash
+ros2 run go2_vf_bringup send_goal.py --world blocks        # the scenario's goal (fw_bringup/worlds/scenarios.json)
+ros2 run go2_vf_bringup send_goal.py 3 0                   # x y [yaw°] in the map frame
+```
+
+`send_goal.py` waits until the robot walks and Nav2 is active, sends `NavigateToPose`, and prints
+the result, the time it took and the final distance to the goal.
+
+| `sim.launch.py` argument | Default | What |
+|---|---|---|
+| `world` | `blocks` | a scenario of `fw_bringup/worlds`: `flat`, `blocks`, `hall`, `curbs`, `stairs_low`, ... |
+| `lio` | `true` | BIEVR-LIO on the Mid-360, `map -> odom`; `false`: `map` is `odom` |
+| `rviz` | `true` | RViz with `rviz/go2_vf.rviz` |
+| `headless` | `false` | the simulator without a display (its viewer renders into Xvfb) |
+| `gait` | `free_walk` | or `classic_walk` |
+| `terrain` | `false` | the firmware's terrain map in the costmaps instead of the voxel layers |
+| `extra_params` | | more Nav2 overlay files, applied after `config/vectorfield_overlay.yaml` |
+
+Useful while it runs:
+
+```bash
+ros2 topic echo /gait_manager/state            # init, standing_up, standing, waiting_localization, walking, ...
+ros2 run tf2_ros tf2_echo map base             # where the LIO thinks the robot is
+ros2 topic hz /lidar/points /mid360/points     # ~11 Hz and 10 Hz
+ros2 service call /gait_manager/sit std_srvs/srv/Trigger   # lie down (and /gait_manager/stand)
+```
+
+Headless, for tests and CI: `sim.launch.py world:=flat headless:=true lio:=false rviz:=false`, then
+`send_goal.py 3 0`. The whole thing as a launch test: `test/test_sim_nav.py` (see Development).
 
 ## What runs
 

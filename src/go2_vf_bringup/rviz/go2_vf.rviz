@@ -279,16 +279,16 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 14
+      Distance: 9
       Focal Point:
-        X: 4
+        X: 1.5
         Y: 0
         Z: 0
       Name: Current View
-      Pitch: 0.9
-      Target Frame: <Fixed Frame>
+      Pitch: 0.75
+      Target Frame: base
       Value: Orbit (rviz)
-      Yaw: 3.6
+      Yaw: 3.9
     Saved: ~
 Window Geometry:
   Displays:
@@ -298,4 +298,4 @@ Window Geometry:
     collapsed: false
   Views:
     collapsed: true
-  Width: 1600
+  Width: 1500
