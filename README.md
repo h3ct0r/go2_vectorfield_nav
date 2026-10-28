@@ -113,8 +113,7 @@ The firmware's measurements behind these are in `unitree_firmware_rl/docs/firmwa
 
 - **The three repositories together:** `COMPOSE_EXTRA=compose/dev-links.yaml` in `.env` binds
   `../vectorfield_nav2` and `../unitree_firmware_rl` over `src/` (symlinks don't cross a Docker
-  Desktop bind mount). Until `dev.sh`'s `COMPOSE_EXTRA` is on upstream `main`, the vendored copy
-  here already has it (`tools/DEVCONTAINER_UPSTREAM`).
+  Desktop bind mount).
 - **Devcontainer files:** `dev.sh`, `compose/*.yaml` (except `dev-links.yaml`) and
   `.devcontainer/initialize.sh` are copied verbatim from upstream by `tools/sync_devcontainer.sh`;
   `compose.yaml`, `.env.example`, `docker/`, `docker-bake.hcl` and `devcontainer.json` are this

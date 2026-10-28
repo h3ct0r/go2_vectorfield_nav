@@ -1,6 +1,6 @@
 # Written by tools/sync_devcontainer.sh: the upstream commit and the files copied verbatim.
 repository: https://github.com/h3ct0r/ros2_devcontainer_docker_compose.git
-commit: 1da0f70e8635056ccd53f04a3cd1c1377ed77724
+commit: f6becbc3594b270c78afebcb3d0d49a38f209fda
 files:
   - dev.sh
   - .devcontainer/initialize.sh

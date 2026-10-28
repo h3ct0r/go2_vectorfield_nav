@@ -9,6 +9,6 @@ repositories:
   unitree_firmware_rl:
     type: git
     url: git@github.com:h3ct0r/unitree_firmware_rl.git
-    # The branch with the generic Nav2 hooks (odom_tf.py body-frame twist, nav2.launch.py
-    # controller:=file, lio.launch.py controller:=fw_rl); pin to its sha once merged
-    version: nav-generic-hooks
+    # main with the generic Nav2 hooks (odom_tf.py body-frame twist, nav2.launch.py
+    # controller:=file, lio.launch.py controller:=fw_rl), PR #1
+    version: f7040d1
