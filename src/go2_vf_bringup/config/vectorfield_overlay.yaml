@@ -1,0 +1,82 @@
+# Copyright 2026 Héctor Azpúrua
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The vector-field controller on the Go2: an overlay that launch/nav2.launch.py deep-merges onto
+# fw_bringup/config/nav2_go2.yaml (vectorfield_bringup.params.merge: FollowPath is replaced
+# wholesale, everything else key by key). The firmware's file stays the single source for the
+# footprint (0.72 x 0.34 m), the costmaps, the behaviour tree and the timeouts; this file holds
+# only what the controller needs. Keys not listed keep the controller's defaults
+# (vectorfield_ros/params/vectorfield_common_params.yaml).
+#
+# Only controller_server and velocity_smoother may appear here: fw_bringup's nav2.launch.py
+# treats every other top-level key as a costmap.
+#
+# Where the numbers come from (unitree_firmware_rl/docs/firmware_analysis.md §6.3, §6.8):
+# - FreeWalk walks up to ~1 m/s forward and strafes up to 1 m/s; its Move input clamps at
+#   vx [-3, 4], |vy| 1.2, |wz| 4 rad/s, far above these limits;
+# - the gait stands still below ~0.1 m/s, so approach speeds stay above it;
+# - in MuJoCo the robot turns at ~45-60 % of the commanded yaw rate (the closed-loop field
+#   corrects it; in-place turns are the slowest, hence the free goal yaw).
+
+controller_server:
+  ros__parameters:
+    # The stock 0.5 zeroes every measured lateral speed below 0.5 m/s, so the controller would
+    # never see the base strafe
+    min_y_velocity_threshold: 0.001
+    # The firmware's checker accepts 0.3 m; the terminal field settles closer than that
+    goal_checker:
+      xy_goal_tolerance: 0.25
+    FollowPath:
+      plugin: "vectorfield_nav2_controller::VectorFieldController"
+      # Read-only: set before the controller is configured. The quadruped strafes, so the
+      # holonomic law applies: the base velocity is the field, in the body frame
+      motion_model: "omnidirectional"
+      tracking_law: "auto"
+      # The yaw is independent of the motion: face the path tangent
+      omni_heading_policy: "path_tangent"
+      heading_gain: 2.0
+      # The field: speed along the path and convergence gain (1/m)
+      desired_speed: 0.4
+      convergence_gain: 2.0
+      # The base's limits (the velocity smoother below must cover them)
+      max_linear_vel: 0.6
+      max_lateral_vel: 0.3
+      max_angular_vel: 1.0
+      max_linear_accel: 1.0
+      max_linear_decel: 1.0
+      max_angular_accel: 2.0
+      # Goal approach: brake over this path length, never below the gait's trot threshold
+      terminal_braking_distance: 0.6
+      min_approach_speed: 0.15
+      # The goal yaw is free (nav2_go2.yaml: yaw_goal_tolerance 3.14): no final in-place turn;
+      # the rate stays within max_angular_vel for the validator
+      use_rotate_to_heading: false
+      rotate_to_heading_angular_vel: 1.0
+      # Obstacles come from the local costmap. contour: drive around what blocks the path;
+      # none: stop and let Nav2 replan
+      obstacle_mode: "contour"
+      use_collision_detection: true
+      collision_check_horizon: 1.5
+      stop_margin: 0.15
+
+# Every axis at least the controller's limits (decelerations negative). The firmware's y = 0
+# would clamp every lateral command to zero. A negative x: the holonomic law may back up toward
+# the path while the heading settles; the L1 looks forward only, so keep the Mid-360 (360°) on
+velocity_smoother:
+  ros__parameters:
+    scale_velocities: true
+    max_velocity: [0.6, 0.3, 1.0]
+    min_velocity: [-0.3, -0.3, -1.0]
+    max_accel: [1.0, 1.0, 2.0]
+    max_decel: [-1.0, -1.0, -2.0]

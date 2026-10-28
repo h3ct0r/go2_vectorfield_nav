@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>go2_vf_bringup</name>
+  <version>0.1.0</version>
+  <description>
+    The Unitree Go2 navigating with Nav2's global planner and the vector-field controller as the local
+    planner, on unitree_firmware_rl's MuJoCo stack (unitree_mujoco, fw_rl_controller, the simulated lidars,
+    BIEVR-LIO): the controller overlay, the launch files, an RViz view and a goal client.
+  </description>
+  <maintainer email="hector.azpurua@gmail.com">Héctor Azpúrua</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>fw_bringup</exec_depend>
+  <exec_depend>go2_nav_adapter</exec_depend>
+  <exec_depend>vectorfield_nav2_controller</exec_depend>
+  <exec_depend>vectorfield_bringup</exec_depend>
+  <exec_depend>vectorfield_py</exec_depend>
+  <exec_depend>navigation2</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,57 @@
+# The development container of go2_vectorfield_nav: the project's image (docker/Dockerfile, on
+# h3ct0rdcc/ros2_dev:jazzy-full) with this repository mounted as the ROS 2 workspace.
+# ./dev.sh (vendored from h3ct0r/ros2_devcontainer_docker_compose, tools/DEVCONTAINER_UPSTREAM)
+# adds the host-specific overlays from compose/ (network, devices, GPU, rootless, platform)
+# and records the list in .env as COMPOSE_FILE, so plain `docker compose up -d` uses the
+# same selection. All settings are described in .env.example.
+name: go2_vf_nav_${ROS_DISTRO:-jazzy}
+
+services:
+  ros2:
+    container_name: go2_vf_nav_${ROS_DISTRO:-jazzy}
+    image: ${IMAGE:-go2_vf_nav}:${ROS_DISTRO:-jazzy}-${TARGET:-full}
+    hostname: go2-vf-${ROS_DISTRO:-jazzy}
+    # unless-stopped on a robot: the container comes back after a reboot
+    restart: ${RESTART:-no}
+    extra_hosts:
+      - "go2-vf-${ROS_DISTRO:-jazzy}:127.0.0.1"
+    # ros2_control at 500 Hz next to the 1 kHz simulator: real-time scheduling, as
+    # unitree_firmware_rl's docker/run_sim_test.sh runs them
+    cap_add:
+      - SYS_NICE
+    ulimits:
+      rtprio: 99
+      memlock: -1
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - TZ=${TZ:-UTC}
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - ROS_DISCOVERY=${ROS_DISCOVERY:-subnet}
+      # dds or zenoh only: bridge (rmw_cyclonedds) clashes with unitree_sdk2's own CycloneDDS
+      - ROS_TRANSPORT=${ROS_TRANSPORT:-dds}
+      - ZENOH_CONNECT=${ZENOH_CONNECT:-}
+      - ZENOH_NAMESPACE=${ZENOH_NAMESPACE:-}
+      - DEV_PASSWORD=${DEV_PASSWORD:-ubuntu}
+      - VNC_PASSWORD=${VNC_PASSWORD:-}
+      - CODE_SERVER_PASSWORD=${CODE_SERVER_PASSWORD:-}
+      # Build defaults and the packages this workspace never builds
+      - COLCON_DEFAULTS_FILE=/home/ubuntu/ros2_ws/colcon_defaults.yaml
+    volumes:
+      # This repository is the workspace: src/, the colcon defaults and the scripts
+      - ${WORKSPACE:-.}:/home/ubuntu/ros2_ws
+      # Build output and compiler cache in named volumes (go2_vf_nav_<distro>_*): fast on
+      # macOS, and kept across container recreations
+      - build:/home/ubuntu/ros2_ws/build
+      - install:/home/ubuntu/ros2_ws/install
+      - log:/home/ubuntu/ros2_ws/log
+      - ccache:/home/ubuntu/.cache/ccache
+      # VS Code server and extensions: downloaded once, reused by recreated containers
+      - vscode:/home/ubuntu/.vscode-server
+      - /etc/localtime:/etc/localtime:ro
+
+volumes:
+  build:
+  install:
+  log:
+  ccache:
+  vscode:

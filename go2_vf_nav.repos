@@ -1,0 +1,14 @@
+# The sources this workspace builds on (vcs import src < go2_vf_nav.repos). Pinned.
+# unitree_firmware_rl is private, and its policies/ and firmware/ are Unitree-proprietary: they
+# stay in that checkout and are never copied into this repository or its image.
+repositories:
+  vectorfield_nav2:
+    type: git
+    url: git@github.com:h3ct0r/vectorfield_nav2.git
+    version: fd49b90
+  unitree_firmware_rl:
+    type: git
+    url: git@github.com:h3ct0r/unitree_firmware_rl.git
+    # The branch with the generic Nav2 hooks (odom_tf.py body-frame twist, nav2.launch.py
+    # controller:=file, lio.launch.py controller:=fw_rl); pin to its sha once merged
+    version: nav-generic-hooks

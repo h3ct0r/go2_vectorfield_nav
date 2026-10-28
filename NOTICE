@@ -1,0 +1,21 @@
+go2_vectorfield_nav
+Copyright 2026 Héctor Azpúrua
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+This repository integrates, but does not include, the following projects. They are imported
+as sources by go2_vf_nav.repos or built into the development image by docker/Dockerfile,
+each under its own license:
+
+- vectorfield_nav2 (h3ct0r)                       Apache-2.0
+- unitree_firmware_rl: fw_bringup, fw_rl_controller (h3ct0r)   MIT
+  Its policies/ and firmware/ directories are derived from Unitree's proprietary Go2
+  firmware. They are never copied into this repository, its image or its build context.
+- quadruped_ros2_control (legubiao)               Apache-2.0 / BSD-3-Clause (per package)
+- unitree_sdk2, unitree_mujoco (Unitree Robotics) BSD-3-Clause
+- BIEVR-LIO (ETH Zürich ASL)                      BSD-3-Clause
+- MuJoCo (Google DeepMind)                        Apache-2.0
+- ONNX Runtime (Microsoft)                        MIT
+- MuJoCo-LiDAR                                    MIT
+- The devcontainer files in compose/, dev.sh and .devcontainer/initialize.sh are vendored
+  from ros2_devcontainer_docker_compose (h3ct0r), MIT; see tools/DEVCONTAINER_UPSTREAM.

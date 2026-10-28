@@ -1,0 +1,9 @@
+# Develop the three repositories together: bind the sibling checkouts over the imported
+# copies in src/ (symlinks inside the workspace don't cross a Docker Desktop bind mount).
+# Select it with COMPOSE_EXTRA=compose/dev-links.yaml in .env (dev.sh), or by hand:
+#   COMPOSE_FILE="$COMPOSE_FILE:compose/dev-links.yaml" docker compose up -d
+services:
+  ros2:
+    volumes:
+      - ${VF_NAV2_SRC:-../vectorfield_nav2}:/home/ubuntu/ros2_ws/src/vectorfield_nav2
+      - ${FW_RL_SRC:-../unitree_firmware_rl}:/home/ubuntu/ros2_ws/src/unitree_firmware_rl

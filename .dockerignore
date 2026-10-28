@@ -1,0 +1,8 @@
+# The image build reads only what docker/Dockerfile needs: the Dockerfile, the package
+# manifests (rosdep) and the firmware's deps.repos (the underlay). Sources, build output and
+# the proprietary unitree_firmware_rl/policies and firmware/ never enter a build context.
+*
+!docker/
+!src/**/package.xml
+!src/**/COLCON_IGNORE
+!src/unitree_firmware_rl/deps.repos

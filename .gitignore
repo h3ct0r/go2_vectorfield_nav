@@ -1,0 +1,19 @@
+# Written by ./dev.sh (the compose selection) and by you (settings): see .env.example
+.env
+# Merged compose files written by .devcontainer/initialize.sh
+.devcontainer/.generated/
+# Imported sources (go2_vf_nav.repos); the packages of this repository live in src/ too
+/src/vectorfield_nav2/
+/src/unitree_firmware_rl/
+# Named volumes inside the workspace mount
+/build/
+/install/
+/log/
+# Shell history kept in the mounted workspace
+.bash_history
+.ros/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store

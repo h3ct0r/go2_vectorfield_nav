@@ -1,0 +1,54 @@
+// go2_vectorfield_nav devcontainer (ROS 2 Jazzy). Host setup (GPU, rootless, network,
+// devices) comes from .env and auto-detection, through initialize.sh -> ./dev.sh configure
+// (both vendored from h3ct0r/ros2_devcontainer_docker_compose, see tools/DEVCONTAINER_UPSTREAM).
+// The image is this project's (docker/Dockerfile): build it with ./dev.sh build first.
+{
+    "name": "Go2 vector-field nav (Jazzy)",
+    "initializeCommand": ".devcontainer/initialize.sh jazzy",
+    "dockerComposeFile": [
+        "../.generated/jazzy/compose.yaml"
+    ],
+    "service": "ros2",
+    "workspaceFolder": "/home/ubuntu/ros2_ws",
+    "shutdownAction": "stopCompose",
+    "onCreateCommand": "/onCreate.sh",
+    // The project's own hook: imports the sources, resolves dependencies, builds. The
+    // image's /postCreate.sh would run rosdep without -r and stop at the first unknown key.
+    "postCreateCommand": "/home/ubuntu/ros2_ws/scripts/post_create.sh",
+    "postAttachCommand": "/postAttach.sh",
+    "waitFor": "postCreateCommand",
+    "containerEnv": {
+        "QT_X11_NO_MITSHM": "1"
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "ms-python.debugpy",
+                "charliermarsh.ruff",
+                "ms-vscode.cpptools",
+                "ms-vscode.cpptools-extension-pack",
+                "ms-vscode.cmake-tools",
+                "eamodio.gitlens",
+                "ranch-hand-robotics.rde-pack",
+                "ranch-hand-robotics.urdf-editor",
+                "ranch-hand-robotics.rde-ros-2"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/home/ubuntu/.py3/bin/python",
+                "terminal.integrated.profiles.linux": {
+                    "bash": {
+                        "path": "/usr/bin/bash",
+                        "icon": "terminal-bash"
+                    }
+                },
+                "terminal.integrated.defaultProfile.linux": "bash",
+                "cmake.autoSelectActiveFolder": false,
+                "cmake.automaticReconfigure": false,
+                "cmake.configureOnEdit": false,
+                "cmake.ignoreCMakeListsMissing": true
+            }
+        }
+    }
+}

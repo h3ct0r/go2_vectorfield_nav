@@ -1,0 +1,28 @@
+# colcon defaults for this workspace (COLCON_DEFAULTS_FILE, set in compose.yaml).
+# Build settings as in the base image's ~/.colcon/defaults.yaml, plus the packages this
+# workspace never builds:
+#   fw_advanced_controller   needs OCS2 (the NMPC port; not in this image)
+#   fw_sport_controller      needs qpoases_colcon from the same OCS2 layer
+#   vectorfield_system_tests launch tests on vectorfield's own simulators
+# A --packages-ignore or --cmake-args on the command line replaces the list below.
+build:
+  symlink-install: true
+  cmake-args:
+    - -DCMAKE_BUILD_TYPE=Release
+    - -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+    - -DCMAKE_C_COMPILER_LAUNCHER=ccache
+    - -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+  packages-ignore:
+    - fw_advanced_controller
+    - fw_sport_controller
+    - vectorfield_system_tests
+test:
+  packages-ignore:
+    - fw_advanced_controller
+    - fw_sport_controller
+    - vectorfield_system_tests
+list:
+  packages-ignore:
+    - fw_advanced_controller
+    - fw_sport_controller
+    - vectorfield_system_tests
