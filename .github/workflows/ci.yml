@@ -1,6 +1,7 @@
 # Per pull request: the workspace builds and its tests pass inside the published image.
 # Nightly: the headless simulation run to a goal (needs unitree_mujoco and the policies from the
-# private firmware repository, so it never runs on forks).
+# private firmware repository). The build job needs the deploy-key secret, which GitHub withholds
+# from pull requests opened from forks, so it runs only for this repository's own branches.
 name: ci
 
 on:
@@ -22,14 +23,16 @@ jobs:
       - uses: astral-sh/ruff-action@v3
       - run: ruff format --check
       - name: Shell scripts
-        run: shellcheck scripts/*.sh tools/*.sh
+        run: shellcheck scripts/*.sh tools/*.sh .github/scripts/*.sh
       - name: Unit tests that need no ROS
         run: |
           pip install pytest
           PYTHONPATH=src/go2_nav_adapter pytest -q src/go2_nav_adapter/test
 
   build:
-    if: github.event.repository.fork == false
+    if: >-
+      github.event.repository.fork == false &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -56,7 +59,10 @@ jobs:
       - name: Build and test the workspace
         env:
           RUN_SIM: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
+        # The container settings compose.yaml gives the simulator: realtime scheduling for
+        # ros2_control at 500 Hz, and room in /dev/shm for DDS shared memory
         run: |
           docker run --rm --user root --entrypoint bash -e RUN_SIM \
+            --cap-add SYS_NICE --ulimit rtprio=99 --ulimit memlock=-1 --shm-size 1g \
             -v "$PWD:/home/ubuntu/ros2_ws" -w /home/ubuntu/ros2_ws \
             "$IMAGE" .github/scripts/ci_build_test.sh

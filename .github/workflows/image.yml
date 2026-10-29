@@ -8,7 +8,8 @@ name: image
 on:
   push:
     branches: [main]
-    paths: [docker/**, docker-bake.hcl, .dockerignore, go2_vf_nav.repos, .github/workflows/image.yml, .github/scripts/**]
+    paths: [docker/**, docker-bake.hcl, .dockerignore, go2_vf_nav.repos, .github/workflows/image.yml,
+            .github/scripts/free_disk.sh, .github/scripts/import_sources.sh]
   workflow_dispatch:
 
 env:

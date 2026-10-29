@@ -1,10 +1,12 @@
 # The sources this workspace builds on (vcs import src < go2_vf_nav.repos). Pinned.
-# unitree_firmware_rl is private, and its policies/ and firmware/ are Unitree-proprietary: they
-# stay in that checkout and are never copied into this repository or its image.
+# vectorfield_nav2 is public and comes over HTTPS, so CI needs no key for it. unitree_firmware_rl
+# is private and comes over SSH (CI: a deploy key for that repository only); its policies/ and
+# firmware/ are Unitree-proprietary: they stay in that checkout and are never copied into this
+# repository or its image.
 repositories:
   vectorfield_nav2:
     type: git
-    url: git@github.com:h3ct0r/vectorfield_nav2.git
+    url: https://github.com/h3ct0r/vectorfield_nav2.git
     version: fd49b90
   unitree_firmware_rl:
     type: git
