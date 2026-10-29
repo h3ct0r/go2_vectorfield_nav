@@ -31,36 +31,32 @@ jobs:
   build:
     if: github.event.repository.fork == false
     runs-on: ubuntu-24.04
-    container:
-      image: ghcr.io/${{ github.repository_owner }}/go2_vf_nav:jazzy-full
-      options: --user ubuntu
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
-      - uses: webfactory/ssh-agent@v0.9.0
+      # The image runs with docker run, not as a job container: GitHub pulls a job container
+      # before any step, so there would be no chance to make room for it first
+      - name: Free disk space
+        run: .github/scripts/free_disk.sh
+      - name: Load the firmware repository's deploy key
+        uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.FIRMWARE_DEPLOY_KEY }}
-      - name: Build the workspace
-        shell: bash
+      - name: Import the sources
+        run: .github/scripts/import_sources.sh
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the image
+        run: docker pull "$IMAGE"
+      - name: Build and test the workspace
+        env:
+          RUN_SIM: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
-          source /opt/ros/jazzy/setup.bash && source /opt/underlay/install/setup.bash && source /home/ubuntu/.py3/bin/activate
-          vcs import src < go2_vf_nav.repos
-          export COLCON_DEFAULTS_FILE=$PWD/colcon_defaults.yaml
-          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
-      - name: Test our packages
-        shell: bash
-        run: |
-          source /opt/ros/jazzy/setup.bash && source /opt/underlay/install/setup.bash && source /home/ubuntu/.py3/bin/activate && source install/setup.bash
-          colcon test --packages-select go2_nav_adapter go2_vf_bringup
-          colcon test-result --verbose
-      - name: Simulation run (nightly)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        shell: bash
-        run: |
-          source /opt/ros/jazzy/setup.bash && source /opt/underlay/install/setup.bash && source /home/ubuntu/.py3/bin/activate && source install/setup.bash
-          colcon build --packages-select go2_vf_bringup --cmake-args -DGO2_VF_SIM_TESTS=ON
-          source install/setup.bash
-          colcon test --packages-select go2_vf_bringup --event-handlers console_direct+
-          colcon test-result --verbose
+          docker run --rm --user root --entrypoint bash -e RUN_SIM \
+            -v "$PWD:/home/ubuntu/ros2_ws" -w /home/ubuntu/ros2_ws \
+            "$IMAGE" .github/scripts/ci_build_test.sh
