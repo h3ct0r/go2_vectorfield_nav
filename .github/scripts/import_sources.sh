@@ -5,5 +5,8 @@
 set -euo pipefail
 git config --global url."https://github.com/h3ct0r/vectorfield_nav2.git".insteadOf \
     "git@github.com:h3ct0r/vectorfield_nav2.git"
-pipx install vcstool > /dev/null
-vcs import src < go2_vf_nav.repos
+# vcstool still imports pkg_resources, which setuptools 80 and later no longer ship
+venv="${RUNNER_TEMP:-/tmp}/vcstool"
+python3 -m venv "$venv"
+"$venv/bin/pip" install --quiet vcstool "setuptools<80"
+"$venv/bin/vcs" import src < go2_vf_nav.repos
