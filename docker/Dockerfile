@@ -2,11 +2,11 @@
 # The development image of go2_vectorfield_nav: h3ct0rdcc/ros2_dev:jazzy-full (ROS 2 Jazzy,
 # Nav2, RViz, the VNC desktop, MuJoCo) plus what the Go2 stack of unitree_firmware_rl needs,
 # mirroring its docker/{ros,sim,ocs2}.Dockerfile without OCS2 (fw_advanced_controller) and
-# Gazebo:
+# Gazebo, but with qpOASES (fw_sport_controller):
 #   /opt/onnxruntime         ONNX Runtime C++ (fw_rl_controller's policies)
 #   /opt/unitree_robotics    unitree_sdk2 (hardware_unitree_sdk2, unitree_mujoco; its own CycloneDDS)
 #   /opt/mujoco-<version>    the MuJoCo C library unitree_mujoco links
-#   /opt/underlay            quadruped_ros2_control packages, unitree_mujoco (built), BIEVR-LIO
+#   /opt/underlay            quadruped_ros2_control packages and qpOASES, unitree_mujoco (built), BIEVR-LIO
 #   ~/.py3                   mujoco-lidar (the simulated lidars), on the base image's mujoco bindings
 # and the rosdep dependencies of the workspace's package.xml files, so the container needs no
 # network to build. Build it with ./dev.sh build after `vcs import src < go2_vf_nav.repos`
@@ -79,7 +79,7 @@ RUN --mount=type=bind,source=src/unitree_firmware_rl/deps.repos,target=/tmp/deps
     && export CMAKE_PREFIX_PATH=/opt/unitree_robotics:${CMAKE_PREFIX_PATH:-} \
     && colcon build --merge-install --event-handlers console_cohesion- \
          --packages-up-to controller_common control_input_msgs go2_description hardware_unitree_sdk2 \
-           keyboard_input joystick_input bievr_lio_ros2 \
+           keyboard_input joystick_input qpoases_colcon bievr_lio_ros2 \
          --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     && rm -rf build log
 

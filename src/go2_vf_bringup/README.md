@@ -22,6 +22,13 @@ ros2 run go2_vf_bringup send_goal.py --world cave
 ros2 run go2_vf_bringup send_goal.py 3.0 0.0
 ```
 
+Drive the robot from the keyboard, with the RL policies or, for body height control, the
+normal-mode trot:
+
+```bash
+ros2 launch go2_vf_bringup teleop.launch.py controller:=fw_sport
+```
+
 Launch arguments are documented in [docs/configuration.md](../../docs/configuration.md).
 
 ## Contents
@@ -29,6 +36,8 @@ Launch arguments are documented in [docs/configuration.md](../../docs/configurat
 | Path | Description |
 |---|---|
 | `launch/sim.launch.py` | The whole stack: `fw_rl.launch.py` with the L1 and Mid-360 lidars, `gait_manager`, `lio.launch.py`, Nav2, RViz |
+| `launch/teleop.launch.py` | `fw_rl.launch.py` with `fw_rl` or `fw_sport`, in MuJoCo or on the robot, and `keyboard_teleop` in an xterm |
+| `go2_vf_bringup/` | Python helpers the launch files share: world and policy lookups |
 | `launch/nav2.launch.py` | Merges the overlay onto the firmware's Nav2 parameters, validates the result and starts Nav2 |
 | `config/vectorfield_overlay.yaml` | Controller and velocity smoother parameters for the Go2 |
 | `rviz/go2_vf.rviz` | RViz view following the robot: model, clouds, costmaps, global plan, vector field |

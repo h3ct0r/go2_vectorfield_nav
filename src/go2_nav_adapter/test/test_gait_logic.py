@@ -80,8 +80,28 @@ def test_fall_recovery_back_to_the_gait_needs_no_event():
     assert m.ready
 
 
-def test_fall_into_damping_stands_up_again():
+def test_drop_into_damping_stops_until_stand():
     m = GaitStateMachine(stand_hold=0.0)
+    run(m, [('free_walk', 0.0, True)])
+    # an operator's emergency stop (or a safety trip) while walking: stay down
+    assert run(m, [('damping', 1.0, True), ('damping', 10.0, True), ('damping', 60.0, True)]) == []
+    assert m.state == 'stopped'
+    assert not m.ready
+    m.stand(61.0)
+    assert run(m, [('damping', 62.0, True)]) == ['stand_up_down']
+    assert run(m, [('standing', 63.0, True), ('standing', 63.1, True)]) == ['free_walk']
+
+
+@pytest.mark.parametrize('before', ['standing', 'stand_up', 'auto_recovery', 'stand_down'])
+def test_any_drop_into_damping_stops(before):
+    m = GaitStateMachine(stand_hold=10.0)
+    assert run(m, [('damping', 0.0, False), (before, 1.0, False), ('damping', 2.0, False)]) == ['stand_up_down']
+    assert m.state == 'stopped'
+    assert run(m, [('damping', 30.0, False)]) == []
+
+
+def test_stand_after_damping_stands_up_again():
+    m = GaitStateMachine(stand_hold=0.0, stand_after_damping=True)
     run(m, [('free_walk', 0.0, True)])
     assert run(m, [('auto_recovery', 1.0, True), ('damping', 2.0, True)]) == ['stand_up_down']
     assert m.state == 'standing_up'

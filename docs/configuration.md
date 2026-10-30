@@ -2,6 +2,7 @@
 
 - [Simulation launch arguments](#simulation-launch-arguments)
 - [Navigation launch arguments](#navigation-launch-arguments)
+- [Teleop launch arguments](#teleop-launch-arguments)
 - [The Nav2 parameter overlay](#the-nav2-parameter-overlay)
 - [Controller tuning](#controller-tuning)
 - [Gait manager](#gait-manager)
@@ -43,6 +44,22 @@ stack started separately:
 | `cmd_vel_out` | `/fw_rl_controller/move` | Output topic of the velocity smoother |
 | `yaw_rate_loop` | `false` | Insert the firmware's yaw-rate integral between the smoother and the robot |
 | `use_sim_time` | `false` | Simulated time; `unitree_mujoco` publishes no `/clock` |
+
+## Teleop launch arguments
+
+`ros2 launch go2_vf_bringup teleop.launch.py` starts the robot without navigation and the keyboard
+teleop (keys in the [README](../README.md#keyboard-teleoperation)):
+
+| Argument | Default | Description |
+|---|---|---|
+| `controller` | `fw_rl` | `fw_rl`: the RL walking policies, fixed body height. `fw_sport`: the normal-mode trot, with body height |
+| `sim` | `mujoco` | `mujoco` or `real` |
+| `world` | `flat` | MuJoCo: an environment as in `sim.launch.py` |
+| `headless` | `false` | MuJoCo: run the simulator without a window |
+| `network_interface` | `eth0` | `real`: the computer's interface on the robot's network |
+| `terminal` | `xterm` | `xterm` opens the teleop in its own window; `none` leaves it to `ros2 run go2_nav_adapter keyboard_teleop` |
+| `rviz` | `false` | Start RViz with the project's view |
+| `policies_dir` | `src/unitree_firmware_rl/policies` | `fw_rl`: directory of the RL policies |
 
 ## The Nav2 parameter overlay
 
@@ -100,7 +117,8 @@ in the [package README](../src/go2_nav_adapter/README.md).
 | `wait_for_frame` | `map` | Switch to walking only once this frame resolves to `base_frame`; empty to switch immediately |
 | `stand_hold` | 2.0 s | Time the robot stays still before switching, for the LIO to initialise |
 | `stand_timeout` | 900 s | Give up if the robot never reaches `standing` |
-| `sit_on_shutdown` | `true` | Lie the robot down when the node stops |
+| `stand_after_damping` | `false` | Stand up again when the controller drops into damping; `false` stays `stopped` until `~/stand`. `sim.launch.py` sets it to `true` |
+| `sit_on_shutdown` | `true` | Lie the robot down when the node stops (Ctrl-C, SIGINT or SIGTERM) |
 
 ## Container settings
 

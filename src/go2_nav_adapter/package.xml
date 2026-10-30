@@ -6,11 +6,13 @@
   <description>
     What a navigation stack needs from the Go2's RL controller (fw_rl_controller) and nothing else: the
     gait manager stands the robot up, waits for localization, switches to the walking policy and reports
-    readiness, on the controller's own event/mode topics.
+    readiness, on the controller's own event/mode topics. keyboard_teleop drives fw_rl_controller or
+    fw_sport_controller from a terminal, with body height on fw_sport_controller.
   </description>
   <maintainer email="hector.azpurua@gmail.com">Héctor Azpúrua</maintainer>
   <license>Apache-2.0</license>
 
+  <depend>geometry_msgs</depend>
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>

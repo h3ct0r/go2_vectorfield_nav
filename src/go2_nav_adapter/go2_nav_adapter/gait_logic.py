@@ -27,9 +27,11 @@ frame --gait--> walking. The still stand before the gait switch is for a lidar-i
 odometry, which takes its IMU biases from a motionless robot; the walking policy may step in
 place at zero command.
 
-After a fall the controller's ``auto_recovery`` returns to the walking policy or to ``damping``
-by itself, so only ``damping`` is answered with a new stand-up. Readiness (``ready``) holds only
-while the robot walks.
+The gait manager never sends ``damping`` itself, so a drop into ``damping`` from any other mode
+came from elsewhere: an operator's emergency stop, a safety trip of the controller, or a fall
+that ``auto_recovery`` could not recover. It is latched as ``stopped``, and the robot stays down
+until :meth:`GaitStateMachine.stand`; with ``stand_after_damping`` it stands up again instead
+(simulation). Readiness (``ready``) holds only while the robot walks.
 """
 
 from __future__ import annotations
@@ -52,6 +54,7 @@ class GaitStateMachine:
         stand_hold: Seconds the robot must have stood still before the gait switch.
         stand_timeout: Seconds without reaching ``standing`` before giving up (``timed_out``).
         resend_period: Seconds before an unanswered event is sent again.
+        stand_after_damping: Stand up again after a drop into ``damping`` instead of stopping.
 
     """
 
@@ -59,6 +62,7 @@ class GaitStateMachine:
     stand_hold: float = 2.0
     stand_timeout: float = 900.0
     resend_period: float = 5.0
+    stand_after_damping: bool = False
 
     state: str = field(default='init', init=False)
     mode: str | None = field(default=None, init=False)
@@ -98,8 +102,8 @@ class GaitStateMachine:
             localized: Whether the navigation frame can be resolved (``True`` when not needed).
 
         """
-        self.mode = mode
-        if mode is None or self.state in ('held', 'timed_out'):
+        previous, self.mode = self.mode, mode
+        if mode is None or self.state in ('held', 'timed_out', 'stopped'):
             return []
         if self.state == 'init':
             if mode in WALKING:
@@ -123,6 +127,11 @@ class GaitStateMachine:
                 self._enter('recovering', now)
             return []
         if mode == 'damping':
+            if previous not in (None, 'damping'):  # dropped by someone else
+                if self.stand_after_damping:
+                    return self._stand_up(now)
+                self._enter('stopped', now)
+                return []
             if self.state == 'standing_up':
                 if self._started is not None and now - self._started > self.stand_timeout:
                     self._enter('timed_out', now)
@@ -168,7 +177,7 @@ class GaitStateMachine:
         return []
 
     def stand(self, now: float) -> list[str]:
-        """Resume after :meth:`sit` or a timeout; the next :meth:`step` starts over."""
+        """Resume after :meth:`sit`, a stop or a timeout; the next :meth:`step` starts over."""
         self._enter('init', now)
         self._started = None
         return []

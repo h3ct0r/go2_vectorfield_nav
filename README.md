@@ -34,6 +34,8 @@ controller follows it, and the robot walks on its reinforcement-learning locomot
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Usage](#usage)
+- [Keyboard teleoperation](#keyboard-teleoperation)
+- [Running on the real Go2](#running-on-the-real-go2)
 - [Environments](#environments)
 - [Architecture](#architecture)
 - [Validation](#validation)
@@ -116,6 +118,196 @@ The most used launch arguments:
 | `gait` | `free_walk` | Walking policy: `free_walk` or `classic_walk` |
 
 All arguments, the Nav2 overlay and tuning guidance are in [docs/configuration.md](docs/configuration.md).
+
+## Keyboard teleoperation
+
+`teleop.launch.py` starts the robot, without navigation, and a keyboard teleop in its own terminal
+window. It drives either of the firmware's controllers:
+
+| Controller | Walking | Body height |
+|---|---|---|
+| `fw_rl` (default) | The RL walking policies, the same as navigation uses | Fixed: the policies were trained at one height |
+| `fw_sport` | The port of the robot's normal-mode trot | 0.20 to 0.36 m, nominal 0.32 m, in 2 cm steps |
+
+Walk with the RL policies in MuJoCo:
+
+```bash
+ros2 launch go2_vf_bringup teleop.launch.py
+```
+
+Trot with body height control, for example to crouch under an obstacle:
+
+```bash
+ros2 launch go2_vf_bringup teleop.launch.py controller:=fw_sport world:=office
+```
+
+On the real robot, after the setup steps of [Running on the real Go2](#running-on-the-real-go2):
+
+```bash
+ros2 launch go2_vf_bringup teleop.launch.py sim:=real network_interface:=eth0 controller:=fw_sport
+```
+
+The keys are read in the window titled **Go2 keyboard teleop**, which needs focus. To run the teleop in
+a shell of your own instead, add `terminal:=none` to the launch and run:
+
+```bash
+ros2 run go2_nav_adapter keyboard_teleop --ros-args -p controller:=fw_sport
+```
+
+| Keys | `fw_rl` | `fw_sport` |
+|---|---|---|
+| `w` `s` / `a` `d` / `q` `e` (hold) | Forward and back, left and right, turn | Same |
+| `space` | Stop | Stop |
+| `+` `-` | Speed scale, 0.1 to 1 (starts at 0.5) | Same |
+| `u` / `j` | Stand up / lie down | `StandUp` / `StandDown` |
+| `1` `2` | `free_walk` / `classic_walk` | Gaits 1 and 2 (`SwitchGait`); also `3` `4` |
+| `i` `k` `o` | Not available | Body height up, down, back to nominal |
+| `b` | | `BalanceStand` |
+| `r` | `recovery` | `RecoveryStand` |
+| `x` | Damping: the motors go soft | `Damp` |
+
+With `fw_rl`, press `u`, wait until the status line shows `standing`, then `1` to walk. `fw_sport`
+stands up by itself. Motion keys move the robot while held, and it stops 0.7 s after the key is
+released. The teleop publishes on the same topic as Nav2, so do not drive while a goal is running.
+
+## Running on the real Go2
+
+> [!WARNING]
+> The real-robot path has been rehearsed in MuJoCo but not yet run on hardware. Take it one step at a
+> time, in an open area, with the robot in a harness or on the ground and someone ready to stop it.
+
+The same nodes run on the robot. Only the controller's launch changes: `sim:=real` drives the motors
+through unitree_sdk2 on the robot's network, and the robot's L1 lidar takes the place of the simulated
+ones. This tutorial uses the L1 alone, as on a stock Go2.
+
+You need:
+
+- A Go2 EDU, or another unit that allows low-level control.
+- A Linux computer (x86_64 or arm64) on the robot's Ethernet, with this workspace built as in
+  [Quick start](#quick-start). On Linux the container uses host networking, so it sees the robot's DDS
+  traffic. Docker Desktop on macOS cannot reach the robot.
+
+### 1. Rehearse in MuJoCo
+
+Run steps 4 to 8 once without the robot, adding `real_rehearsal:=true world:=hall` to the controller's
+launch in step 4. The rehearsal runs the real robot's launch path against the simulator, with the
+lidars published the way the robot's drivers publish them, on their topics, frames and clocks.
+
+### 2. Connect to the robot
+
+Give the computer's Ethernet interface an address on the robot's network, then check that the robot
+answers. Replace `eth0` with your interface's name, here and in step 4.
+
+```bash
+sudo ip addr add 192.168.123.99/24 dev eth0
+```
+
+```bash
+ping -c 3 192.168.123.161
+```
+
+Inside the container, keep `ROS_DOMAIN_ID=0` and `ROS_TRANSPORT=dds` in `.env` (the defaults), so ROS
+sees the robot's topics. The L1's cloud should be listed:
+
+```bash
+ros2 topic list | grep utlidar
+```
+
+### 3. Release the sport mode
+
+Release the robot's own locomotion through the Unitree app or unitree_sdk2's
+`MotionSwitcherClient::ReleaseMode`. Otherwise the robot's firmware and this controller fight over
+the motors.
+
+### 4. Start the controller
+
+With the robot lying on the ground or hanging in its harness:
+
+```bash
+ros2 launch fw_bringup fw_rl.launch.py sim:=real controller:=fw_rl network_interface:=eth0 sensors:=true sport_api:=false policies_dir:=src/unitree_firmware_rl/policies
+```
+
+The controller starts in damping: the motors are soft and the robot does not move.
+
+### 5. Run the staged bring-up test
+
+Before any navigation, the firmware's bring-up test checks the robot's sensors, legs, stand-up,
+standing still, a slow walk and a turn on the spot. It asks before each stage and ends with the robot
+lying down:
+
+```bash
+ros2 run fw_bringup bringup_test.py --controller fw_rl
+```
+
+Go on only if every stage passes.
+
+### 6. Start localization, navigation and RViz
+
+Each in its own shell inside the container (`./dev.sh shell`):
+
+```bash
+ros2 launch fw_bringup lio.launch.py sim:=real controller:=fw_rl lidar:=lidar
+```
+
+```bash
+ros2 launch go2_vf_bringup nav2.launch.py clouds:=/lidar/points
+```
+
+```bash
+rviz2 -d $(ros2 pkg prefix go2_vf_bringup)/share/go2_vf_bringup/rviz/go2_vf.rviz
+```
+
+Then, with the area around the robot clear, start the gait manager. It stands the robot up, holds it
+still while the localization initializes, and switches on the walking policy:
+
+```bash
+ros2 run go2_nav_adapter gait_manager
+```
+
+### 7. Check the sensors and the localization
+
+Do these checks before sending a goal:
+
+1. In RViz, with the fixed frame `base`, the floor in `/lidar/points` is level and about 0.3 m below
+   the robot. A tilt or an offset means the L1's mount differs from the robot description.
+2. Drive the robot around with the [keyboard teleop](#keyboard-teleoperation) (motion keys only:
+   the gait manager handles standing and walking) and watch `map → base`: no jumps, and close to
+   zero back at the start.
+
+   ```bash
+   ros2 run go2_nav_adapter keyboard_teleop --ros-args -p controller:=fw_rl
+   ```
+
+3. The local costmap shows the walls and furniture around the robot, and nothing underneath it.
+
+### 8. Send a first goal
+
+Start with a goal 2 to 3 m away in open space. Goals are in the `map` frame, which begins where the
+robot stood up, with x pointing forward. Use **Nav2 Goal** in RViz, or:
+
+```bash
+ros2 run go2_vf_bringup send_goal.py 2.0 0.0
+```
+
+### Stopping
+
+- **Normal stop:** press Ctrl-C in the gait manager's shell. The robot lies down.
+- **Emergency:** drop the controller to damping. The motors go soft and the robot sinks to the
+  ground:
+
+  ```bash
+  ros2 topic pub --once /fw_rl_controller/event std_msgs/msg/String "{data: damping}"
+  ```
+
+  The gait manager reports `stopped` and leaves the robot down. Once it is safe, stand it up again:
+
+  ```bash
+  ros2 service call /gait_manager/stand std_srvs/srv/Trigger
+  ```
+
+The firmware's notes on the real robot, covering lidar frames, clocks, compute on the robot's Orin
+and the rehearsal results, are in unitree_firmware_rl's `docs/firmware_analysis.md`, sections 6.2
+and 6.8.
 
 ## Environments
 
@@ -212,7 +404,7 @@ checker accepts 0.25 m, measured in the `map` frame.
 
 ## Roadmap
 
-- Bring-up on the physical Go2 (`sim:=real`).
+- A first run on the physical Go2, following [the tutorial](#running-on-the-real-go2).
 - Terrain environments with stairs and ramps, using the firmware's terrain map.
 - Comparison of the controller's obstacle modes (`contour`, `none`, `cbf`).
 - Goal heading control and global path smoothing.

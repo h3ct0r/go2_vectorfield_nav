@@ -80,8 +80,8 @@ live elsewhere. When an upstream change lands, update the pinned commit in `go2_
 ## Building and testing
 
 Inside the container, the build defaults come from `colcon_defaults.yaml`: symlink install, Release
-mode, ccache, and three packages excluded (`fw_advanced_controller` and `fw_sport_controller` need
-OCS2; `vectorfield_system_tests` targets vectorfield's own simulators).
+mode, ccache, and two packages excluded (`fw_advanced_controller` needs OCS2;
+`vectorfield_system_tests` targets vectorfield's own simulators).
 
 ```bash
 colcon build

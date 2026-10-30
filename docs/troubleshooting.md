@@ -8,6 +8,7 @@
 | A goal is rejected | Nav2 is not active yet, or the goal is outside the 60 m global costmap | Wait until `gait_manager/ready` is true; split far goals into waypoints |
 | Planning fails near walls | The goal cell is inside an obstacle's inflation and no free cell lies within 0.5 m | Place the goal further from walls |
 | The robot takes routes through narrow gaps, or walls it has not seen | Unknown space is planned as free | Expected; see [global planning](architecture.md#global-planning) |
+| `gait_manager/state` is `stopped` | The controller dropped into damping: an emergency stop, a safety trip, or a fall it could not recover from | Check the robot, then `ros2 service call /gait_manager/stand std_srvs/srv/Trigger` |
 | Controller reports `BLOCKED` and Nav2 retries | An obstacle narrows the passage below the footprint plus margin | Usually recovers after a replan. Persistent cases: try `obstacle_mode: none` in an overlay |
 | Stale-state warnings, falls on turns, controller overruns | The Docker VM is overloaded | Give Docker Desktop at least 6 CPUs and 8 GB; use `headless:=true` and `rviz:=false` |
 | `policies_dir ... has no index.yaml` | The firmware checkout is missing its `policies/` | Import the sources with `vcs import`, or pass `policies_dir:=` |

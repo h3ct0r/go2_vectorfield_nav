@@ -15,11 +15,12 @@ setup(
     zip_safe=True,
     maintainer='Héctor Azpúrua',
     maintainer_email='hector.azpurua@gmail.com',
-    description="The Go2 RL controller's readiness for a navigation stack: stand up, localize, walk.",
+    description="The Go2 controllers' readiness for a navigation stack, and their keyboard teleop.",
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
             'gait_manager = go2_nav_adapter.gait_manager:main',
+            'keyboard_teleop = go2_nav_adapter.keyboard_teleop:main',
         ],
     },
 )

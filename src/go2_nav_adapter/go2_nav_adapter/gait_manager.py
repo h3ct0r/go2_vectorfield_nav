@@ -17,21 +17,25 @@ Drives fw_rl_controller through its ``<controller>/event`` topic from what it re
 ``<controller>/mode`` (:mod:`gait_logic` has the state machine), and publishes:
 
 - ``~/state`` (std_msgs/String, latched): init, standing_up, standing, waiting_localization,
-  switching, walking, recovering, held, timed_out;
+  switching, walking, recovering, held, stopped (dropped into damping by someone else), timed_out;
 - ``~/ready`` (std_msgs/Bool, latched): true while the robot walks and may take velocity
   commands. Goal clients wait for it (go2_vf_bringup's send_goal.py does).
 
-Services ``~/sit`` (lie down and stay down) and ``~/stand`` (resume), both std_srvs/Trigger.
+Services ``~/sit`` (lie down and stay down) and ``~/stand`` (resume, also after ``stopped``),
+both std_srvs/Trigger.
 
     ros2 run go2_nav_adapter gait_manager --ros-args -p gait:=free_walk -p wait_for_frame:=map
 """
 
+import signal
 import threading
+import time
 
 import rclpy
 from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
@@ -62,6 +66,11 @@ class GaitManager(Node):
             stand_hold=p('stand_hold', 2.0, 'seconds standing still before the gait switch (a LIO initialises then)'),
             stand_timeout=p('stand_timeout', 900.0, 'seconds to reach standing before giving up'),
             resend_period=p('resend_period', 5.0, 'seconds before an unanswered event is sent again'),
+            stand_after_damping=p(
+                'stand_after_damping',
+                False,
+                'stand up again when the controller drops into damping; false: stay down until ~/stand',
+            ),
         )
         self._mode = None
         self._lock = threading.Lock()
@@ -111,8 +120,13 @@ class GaitManager(Node):
         state, ready = self._machine.state, self._machine.ready
         if state != self._last_state:
             self._state_pub.publish(String(data=state))
-            log = self.get_logger().error if state == 'timed_out' else self.get_logger().info
-            log(f'state: {state}')
+            logger = self.get_logger()
+            if state == 'timed_out':
+                logger.error(f'state: {state}')
+            elif state == 'stopped':
+                logger.warning(f'state: {state} (the controller dropped into damping; call ~/stand to resume)')
+            else:
+                logger.info(f'state: {state}')
             self._last_state = state
         if ready != self._last_ready:
             self._ready_pub.publish(Bool(data=ready))
@@ -134,20 +148,30 @@ class GaitManager(Node):
         return response
 
     def sit_down(self):
-        """Lie down (used at shutdown); a best effort, the publisher may not flush."""
+        """Lie down (used at shutdown), giving the event a moment to reach the controller."""
         if self._sit_on_shutdown:
             with self._lock:
                 events = self._machine.sit(self._now())
             self._send(events)
+            if events:
+                time.sleep(0.5)
+
+
+def _interrupt(_signum, _frame):
+    raise KeyboardInterrupt
 
 
 def main(args=None):
     """Run the node until shutdown, lying the robot down at the end."""
-    rclpy.init(args=args)
+    # SIGINT (Ctrl-C, a launch's shutdown) and SIGTERM end the spin with the context still valid,
+    # so the lie-down event can be published; rclpy's own handler would shut the context down first
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, _interrupt)
     node = GaitManager()
     try:
         rclpy.spin(node)
-    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+    except KeyboardInterrupt:
         pass
     finally:
         node.sit_down()

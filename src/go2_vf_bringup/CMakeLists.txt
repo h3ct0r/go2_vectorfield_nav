@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.8)
 project(go2_vf_bringup)
 
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+
+# go2_vf_bringup (Python): helpers the launch files share
+ament_python_install_package(${PROJECT_NAME})
 
 install(DIRECTORY launch config rviz worlds DESTINATION share/${PROJECT_NAME})
 install(PROGRAMS scripts/send_goal.py DESTINATION lib/${PROJECT_NAME})
