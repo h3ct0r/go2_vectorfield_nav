@@ -59,9 +59,9 @@ jobs:
         env:
           CACHE_IMAGE: ${{ env.IMAGE }}
       - name: Record the digest
-        run: |
-          digest=$(echo '${{ steps.build.outputs.metadata }}' | jq -r '."jazzy-full"."containerimage.digest"')
-          echo "$digest" > digest-${{ matrix.arch }}
+        env:
+          METADATA: ${{ steps.build.outputs.metadata }}
+        run: jq -r '."jazzy-full"."containerimage.digest"' <<<"$METADATA" > "digest-${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
           name: digest-${{ matrix.arch }}

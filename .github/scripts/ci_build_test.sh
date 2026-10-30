@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs inside the project image (ci.yml): build the workspace, run our packages' tests and,
 # with RUN_SIM=1, the headless simulation test.
-set -eo pipefail   # no -u: the ROS setup files read unset variables
 # shellcheck disable=SC1091   # the ROS, underlay and workspace setup files
+set -eo pipefail   # no -u: the ROS setup files read unset variables
 source /opt/ros/jazzy/setup.bash
 source /opt/underlay/install/setup.bash
 source /home/ubuntu/.py3/bin/activate
