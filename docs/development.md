@@ -162,8 +162,13 @@ ffmpeg -f x11grab -draw_mouse 0 -video_size 1020x680 -i :5+462,230 -frames:v 1 -
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `image.yml` | Changes to `docker/`, the bake file or the `.repos` file | Builds the image for amd64 and arm64 and publishes it to GHCR |
-| `ci.yml` | Every pull request, and nightly | Lint and unit tests; workspace build and package tests in the published image; the simulation test nightly |
+| `image.yml` | Pushes to `main` that change the image's inputs: `docker/`, the bake file, the `.repos` file, the packages' `package.xml` | Builds the image for amd64 and arm64 and publishes it to GHCR |
+| `ci.yml` | Every pull request and push, after each `image.yml` run, and nightly | Lint and unit tests; workspace build and package tests in the project image; the simulation test nightly |
+
+`ci.yml` tests each change in the image it needs. When a change touches the image's inputs (the
+path list in `image.yml`, read by `.github/scripts/image_inputs_changed.py`), a pull request builds
+the image itself for amd64 from the registry cache, and a push to `main` skips its build job: the
+`image.yml` run it starts publishes the new image, and `ci.yml` then runs again on that commit.
 
 Both workflows need a deploy key for the private firmware repository in the `FIRMWARE_DEPLOY_KEY`
 secret.

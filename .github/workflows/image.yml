@@ -1,6 +1,7 @@
 # The development image, built for both architectures and published to GHCR with its build
-# cache, when its inputs change. PR builds (ci.yml) pull it instead of rebuilding: Ceres,
-# ONNX Runtime, unitree_sdk2 and the underlay take 30-60 min per architecture.
+# cache, when its inputs change; ci.yml then tests this commit in it. Other builds pull it
+# instead of rebuilding: Ceres, ONNX Runtime, unitree_sdk2 and the underlay take 30-60 min per
+# architecture.
 # Needs: a deploy key for the private unitree_firmware_rl repository (FIRMWARE_DEPLOY_KEY) and
 # packages: write for GHCR.
 name: image
@@ -8,8 +9,10 @@ name: image
 on:
   push:
     branches: [main]
-    paths: [docker/**, docker-bake.hcl, .dockerignore, go2_vf_nav.repos, .github/workflows/image.yml,
-            .github/scripts/free_disk.sh, .github/scripts/import_sources.sh]
+    # The image's inputs; ci.yml reads this list (image_inputs_changed.py) to know when to wait
+    # for this workflow or build the image itself
+    paths: [docker/**, docker-bake.hcl, .dockerignore, go2_vf_nav.repos, src/*/package.xml,
+            .github/workflows/image.yml, .github/scripts/free_disk.sh, .github/scripts/import_sources.sh]
   workflow_dispatch:
 
 env:
