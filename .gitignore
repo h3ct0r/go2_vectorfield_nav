@@ -19,3 +19,5 @@ __pycache__/
 .DS_Store
 # Editor state (VS Code writes a large symbol index here)
 .vscode/
+# The documentation site (sphinx-build docs docs/_build/html)
+docs/_build/

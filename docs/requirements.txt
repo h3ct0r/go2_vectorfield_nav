@@ -1,0 +1,10 @@
+# Documentation toolchain (Python >= 3.12; the same versions as vectorfield_nav2's site). The build
+# needs no ROS installation:
+#   pip install -r docs/requirements.txt
+#   sphinx-build -W --keep-going -b html docs docs/_build/html
+sphinx==9.1.1
+myst-parser==5.1.0
+furo==2025.12.19
+sphinx-design==0.7.0
+sphinx-copybutton==0.5.2
+sphinxcontrib-mermaid==2.1.1

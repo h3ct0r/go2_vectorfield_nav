@@ -6,6 +6,7 @@
 - [Building and testing](#building-and-testing)
 - [Adding an environment](#adding-an-environment)
 - [Regenerating the documentation images](#regenerating-the-documentation-images)
+- [The documentation site](#the-documentation-site)
 - [Continuous integration](#continuous-integration)
 
 ## Repository layout
@@ -22,7 +23,7 @@ go2_vectorfield_nav/
 ├── colcon_defaults.yaml    Build defaults and packages excluded from the workspace
 ├── scripts/post_create.sh  First-time workspace setup inside the container
 ├── tools/                  Devcontainer sync script and its record
-├── docs/                   Documentation and images
+├── docs/                   Documentation pages and images; the site (conf.py, _ext/, _static/, tools/)
 └── src/
     ├── go2_nav_adapter/    Gait manager node
     ├── go2_vf_bringup/     Launch files, Nav2 overlay, RViz view, environments, goal client
@@ -159,6 +160,55 @@ DISPLAY=:5 rviz2 -d src/go2_vf_bringup/rviz/go2_vf.rviz
 ```bash
 ffmpeg -f x11grab -draw_mouse 0 -video_size 1020x680 -i :5+462,230 -frames:v 1 -vf scale=1200:800 capture.png
 ```
+
+## The documentation site
+
+The pages in `docs/` build into the site at <https://h3ct0r.github.io/go2_vectorfield_nav/> with
+Sphinx, MyST and the Furo theme, as vectorfield_nav2's does. It needs no ROS:
+
+```bash
+python3 -m venv /tmp/docs-venv && /tmp/docs-venv/bin/pip install -r docs/requirements.txt
+```
+
+```bash
+/tmp/docs-venv/bin/sphinx-build -W --keep-going -b html docs docs/_build/html
+```
+
+`.github/workflows/docs.yml` builds it, warnings as errors, on every pull request and push to main,
+and deploys it to GitHub Pages from main. The site's getting started, keyboard teleoperation, real
+robot and validation pages show the README's sections between its `<!-- site:NAME -->` and
+`<!-- site:NAME-end -->` markers, so that text lives in one place; `docs/conf.py` points the links
+that leave `docs/` at the right page or at the file on GitHub.
+
+### Clips
+
+The clips in `docs/_static/media` (`<name>.mp4` and its poster `<name>.jpg`, shown with the `clip`
+directive of `docs/_ext/clips.py`) are recorded in two passes, since offscreen rendering without a
+GPU is too slow to keep up with the simulation:
+
+1. During a run, on the display RViz is on, `docs/tools/record_live.py` grabs RViz's 3D view and logs
+   the robot's state; touch `/tmp/stop_rec` to end it:
+
+   ```bash
+   python3 docs/tools/record_live.py /tmp/office.npz | ffmpeg -f rawvideo -pix_fmt rgb24 -s 720x540 -r 10 -i - -crf 14 /tmp/office_rviz.mp4
+   ```
+
+2. Afterwards `docs/tools/render_states.py` renders the simulation's view from the log, with a camera
+   that follows the robot:
+
+   ```bash
+   MUJOCO_GL=egl python3 docs/tools/render_states.py /tmp/office.npz src/go2_vf_bringup/worlds/mujoco/office.xml \
+     --camera chase --azimuth 20 --elevation -55 --distance 4.5 | ffmpeg -f rawvideo -pix_fmt rgb24 -s 720x540 -r 10 -i - -crf 14 /tmp/office_sim.mp4
+   ```
+
+3. `docs/tools/make_clip.sh` joins the two side by side, labelled and sped up:
+
+   ```bash
+   docs/tools/make_clip.sh /tmp/office_sim.mp4 /tmp/office_rviz.mp4 3 docs/_static/media/office
+   ```
+
+The stairs clips render with `--see-through` (walls and railings translucent) and the backward
+descent with `--dots` on both passes (the rear lidar's hits).
 
 ## Continuous integration
 

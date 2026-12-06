@@ -8,6 +8,8 @@ repos:
       - id: check-yaml
         exclude: ^src/go2_vf_bringup/rviz/
       - id: check-added-large-files
+        # the documentation site's clips (docs/_static/media) are 1-4 MB each
+        exclude: ^docs/_static/media/
       - id: check-executables-have-shebangs
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.9.9
