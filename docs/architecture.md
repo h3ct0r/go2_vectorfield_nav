@@ -19,7 +19,7 @@ controller follows.
 | `unitree_mujoco` | unitree_firmware_rl (underlay) | Go2 physics at 1 kHz, exchanging state and commands over unitree_sdk2 DDS (domain 1, loopback) |
 | `ros2_control_node` and `fw_rl_controller` | unitree_firmware_rl | Hardware interface at 500 Hz and the ONNX walking policy at 50 Hz |
 | `odom_tf.py` | unitree_firmware_rl | Publishes `/odom` with a body-frame twist and the `odom → base` transform |
-| `mujoco_sensors_node.py` | unitree_firmware_rl | Simulated Unitree L1 (`/lidar/points`, 11 Hz) and Livox Mid-360 (`/mid360/points`, 10 Hz) |
+| `mujoco_sensors_node.py` | unitree_firmware_rl | Simulated Unitree L1 (`/lidar/points`, 11 Hz) and Livox Mid-360 (`/mid360/points`, 10 Hz); with `rear_lidar:=true`, a second instance for a rear L1 (`/lidar_rear/points`, 11 Hz) |
 | BIEVR-LIO and `lio_map_odom.py` | unitree_firmware_rl | Lidar-inertial odometry on the Mid-360, published as `map → odom` at 20 Hz |
 | `gait_manager` | go2_nav_adapter | Stands the robot up, waits for localization, switches to the walking policy, reports readiness |
 | Nav2 | fw_bringup `nav2.launch.py` | Costmaps, global planner, behaviour tree, velocity smoother |

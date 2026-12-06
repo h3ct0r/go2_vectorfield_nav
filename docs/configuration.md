@@ -24,6 +24,8 @@
 | `extra_params` | | Additional Nav2 overlay files, space separated, applied after the project's overlay |
 | `policies_dir` | `src/unitree_firmware_rl/policies` | Directory of the RL policies |
 | `mid360_pose` | `-0.14 0 0.11 0 0 0` | Mid-360 mount in the trunk frame: x y z roll pitch yaw |
+| `rear_lidar` | `false` | Add a second L1 on the back, looking down behind the robot (`/lidar_rear/points`, frame `lidar_rear`); its cloud joins the costmaps or the terrain map |
+| `rear_lidar_pose` | `-0.25 0 -0.03 0 2.8782 3.14159` | Rear L1 mount in the trunk frame: the head L1 mirrored, tilted 15° back from straight down |
 | `domain` | `1` | unitree_sdk2 DDS domain, kept apart from `ROS_DOMAIN_ID` |
 
 ## Navigation launch arguments
