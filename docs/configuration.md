@@ -14,7 +14,7 @@
 
 | Argument | Default | Description |
 |---|---|---|
-| `world` | `blocks` | Environment: `cave`, `office`, `warehouse`; a firmware world (`flat`, `blocks`, `hall`, `curbs`, `stairs_low`, ...); or the path to a MuJoCo scene that includes `go2.xml` |
+| `world` | `blocks` | Environment: `cave`, `office`, `warehouse`, `levels`; a firmware world (`flat`, `blocks`, `hall`, `curbs`, `stairs_low`, ...); or the path to a MuJoCo scene that includes `go2.xml` |
 | `lio` | `true` | Run BIEVR-LIO on the Mid-360 and publish `map → odom`. With `false`, a static identity transform makes `map` equal to `odom` |
 | `nav` | `true` | Start Nav2 through `nav2.launch.py` |
 | `rviz` | `true` | Start RViz with `rviz/go2_vf.rviz` |

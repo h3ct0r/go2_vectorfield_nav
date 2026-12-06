@@ -40,9 +40,10 @@ Launch arguments are documented in [docs/configuration.md](../../docs/configurat
 | `go2_vf_bringup/` | Python helpers the launch files share: world and policy lookups |
 | `launch/nav2.launch.py` | Merges the overlay onto the firmware's Nav2 parameters, validates the result and starts Nav2 |
 | `config/vectorfield_overlay.yaml` | Controller and velocity smoother parameters for the Go2 |
+| `config/stairs_overlay.yaml` | For stairs on the terrain map: the controller's footprint check off |
 | `rviz/go2_vf.rviz` | RViz view following the robot: model, clouds, costmaps, global plan, vector field |
 | `scripts/send_goal.py` | Waits for the robot to walk, sends `NavigateToPose`, reports time and final distance |
-| `worlds/make_worlds.py` | Generates the cave, office and warehouse scenes and `worlds/scenarios.json`; `--plot` draws top views |
+| `worlds/make_worlds.py` | Generates the cave, office, warehouse and levels scenes and `worlds/scenarios.json`; `--plot` draws top views |
 | `worlds/render_worlds.py` | Renders a 3D view of each environment for the documentation |
 
 ## Tests

@@ -29,7 +29,7 @@ import shutil
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORLDS = ('cave', 'office', 'warehouse')
+WORLDS = ('cave', 'office', 'warehouse', 'levels')
 
 # Go2 standing pose (unitree_mujoco's stand-up target): hip, thigh, calf per leg (FL, FR, RL, RR)
 STAND = (0.0, 0.67, -1.3) * 4
@@ -41,6 +41,7 @@ CAMERAS = {
     'cave': (11.5, -1.8, 0.0, 27.0, 82.0, -66.0),
     'office': (10.0, 0.0, 0.0, 28.0, 80.0, -62.0),
     'warehouse': (12.5, 0.0, 0.0, 26.0, 78.0, -52.0),
+    'levels': (9.5, 0.5, 0.6, 25.0, 60.0, -42.0),
 }
 
 

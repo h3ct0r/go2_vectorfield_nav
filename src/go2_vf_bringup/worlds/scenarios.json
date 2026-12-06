@@ -91,5 +91,50 @@
       "rack_height_m": 2.4
     },
     "geoms": 36
+  },
+  "levels": {
+    "title": "Split levels",
+    "description": "Four levels side by side in a hall: the ground, a terrace at 0.48 m, a second at 0.96 m and a lookout at 1.44 m, each reached by a flight of 6 steps (8 cm rise, 30 cm run, 2.0 m wide), and a 10 degree ramp from the second terrace back to the ground. Railings on every edge. The goal is on the lookout, three flights up. Run it with the terrain map (terrain:=true) and config/stairs_overlay.yaml.",
+    "ground": 0.0,
+    "waypoints": [
+      [
+        1.5,
+        0.0
+      ],
+      [
+        5.0,
+        0.0
+      ],
+      [
+        9.5,
+        0.0
+      ],
+      [
+        13.0,
+        0.5
+      ],
+      [
+        16.0,
+        3.5
+      ],
+      [
+        16.0,
+        7.5
+      ]
+    ],
+    "features": {
+      "levels_m": [
+        0.0,
+        0.48,
+        0.96,
+        1.44
+      ],
+      "rise_m": 0.08,
+      "run_m": 0.3,
+      "stairs_width_m": 2.0,
+      "ramp_deg": 10.0,
+      "terrain": true
+    },
+    "geoms": 67
   }
 }

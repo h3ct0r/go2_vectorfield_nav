@@ -17,9 +17,10 @@
     python3 src/go2_vf_bringup/worlds/make_worlds.py
         -> worlds/mujoco/<name>.xml and worlds/scenarios.json next to this file
 
-Environments for the whole stack (lidars, LIO, costmaps, planner, vector field), on flat ground
-so the blind walking controller never meets a step: a winding cave with chambers and rubble, an
-office with rooms off a corridor, and a warehouse with rack aisles and pallets. The robot starts
+Environments for the whole stack (lidars, LIO, costmaps, planner, vector field): a winding cave
+with chambers and rubble, an office with rooms off a corridor, and a warehouse with rack aisles and
+pallets, on flat ground so the blind walking controller never meets a step; and split levels joined
+by 8 cm stairs and a 10 degree ramp, for the terrain map (terrain:=true). The robot starts
 at the origin facing +x; every scenario's waypoints end at its goal, 20-28 m away (the global
 costmap's rolling window reaches 30 m). The files follow fw_bringup/worlds (unitree_firmware_rl):
 static boxes and cylinders, `sim.launch.py world:=<name>` finds them here before the firmware's.
@@ -52,6 +53,10 @@ COLORS = {
     'rack': (0.85, 0.45, 0.15),
     'pallet': (0.60, 0.48, 0.30),
     'column': (0.55, 0.55, 0.58),
+    'stairs': (0.68, 0.66, 0.62),
+    'terrace': (0.60, 0.62, 0.58),
+    'ramp': (0.62, 0.58, 0.52),
+    'railing': (0.35, 0.40, 0.48),
     'crate': (0.55, 0.40, 0.25),
 }
 
@@ -408,6 +413,124 @@ def warehouse(rng):
     )
 
 
+# --- levels ---------------------------------------------------------------------------------
+
+RISE, RUN, STEPS = 0.08, 0.30, 6  # a flight: 0.48 m up over 1.8 m, steps the walking policy climbs
+STAIRS_WIDTH = 2.0
+RAMP_DEG = 10.0
+RAILING = 0.9  # railing height above the floor it stands on
+
+
+def flight(x0, y0, along, base, color=COLORS['stairs']):
+    """STEPS solid steps up from height base, starting at (x0, y0) and climbing along +x or +y, centred
+    across. Each step is a box from the ground up to its tread."""
+    out = []
+    for k in range(STEPS):
+        top = base + (k + 1) * RISE
+        a = (k + 0.5) * RUN
+        if along == 'x':
+            out.append(box((RUN, STAIRS_WIDTH, top), (x0 + a, y0, 0.5 * top), 0.0, color))
+        else:
+            out.append(box((STAIRS_WIDTH, RUN, top), (x0, y0 + a, 0.5 * top), 0.0, color))
+    return out
+
+
+def terrace(x0, y0, x1, y1, height, color=COLORS['terrace']):
+    """A solid level from the ground up to height."""
+    return box((x1 - x0, y1 - y0, height), (0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * height), 0.0, color)
+
+
+def railings(x0, y0, x1, y1, height, openings=()):
+    """Railings along a level's edges, standing on the ground (solid walls up to height + RAILING), with
+    openings (side, along, width) where stairs or a ramp meet the level."""
+    return room_walls(x0, y0, x1, y1, doors=openings, height=height + RAILING, thick=0.12, color=COLORS['railing'])
+
+
+def ramp(x_centre, y_top, height, width=STAIRS_WIDTH, thick=1.0, past_foot=0.3, color=COLORS['ramp']):
+    """A ramp of RAMP_DEG down along -y from a level's south edge at y_top (its top meets the edge at height)
+    to the ground: a thick tilted box, buried in the level at the top and under the ground at the foot,
+    so that nothing is hollow under it. Returns the box and the y where it meets the ground."""
+    phi = math.radians(RAMP_DEG)
+    length = height / math.sin(phi) + past_foot  # along the slope
+    mid_y = y_top - 0.5 * length * math.cos(phi)  # the middle of the top face
+    mid_z = height - 0.5 * length * math.sin(phi)
+    centre = (x_centre, mid_y + 0.5 * thick * math.sin(phi), mid_z - 0.5 * thick * math.cos(phi))
+    return box((width, length, thick), centre, 0.0, color, roll=phi), y_top - height / math.tan(phi)
+
+
+def levels(rng):
+    """Split levels joined by stairs and a ramp: no level above another, as the costmaps are 2.5D."""
+    h1, h2, h3 = STEPS * RISE, 2 * STEPS * RISE, 3 * STEPS * RISE  # 0.48, 0.96, 1.44 m
+    half = 0.5 * STAIRS_WIDTH
+    stairs_x1 = 2.2  # the first flight starts 2.2 m ahead of the robot
+    t1 = (stairs_x1 + STEPS * RUN, -2.0, 10.0, 4.0)  # x0, y0, x1, y1
+    t2 = (t1[2] + STEPS * RUN, -2.0, 18.0, 4.0)
+    s3_x = 16.0  # the third flight climbs north from the middle terrace
+    t3 = (13.0, t2[3] + STEPS * RUN, 18.0, 9.0)
+    ramp_x = 14.5
+    geoms = room_walls(-3.0, -9.5, 21.0, 11.0)  # the hall around it all, 2.5 m walls
+
+    geoms += flight(stairs_x1, 0.0, 'x', 0.0)
+    geoms.append(terrace(*t1, h1))
+    geoms += flight(t1[2], 0.0, 'x', h1)
+    geoms.append(terrace(*t2, h2))
+    geoms += flight(s3_x, t2[3], 'y', h2)
+    geoms.append(terrace(*t3, h3))
+    ramp_box, ramp_foot = ramp(ramp_x, t2[1], h2)
+    geoms.append(ramp_box)
+
+    # railings on every edge but where stairs or the ramp meet it, and along both sides of each flight and
+    # of the ramp
+    geoms += railings(*t1, h1, openings=(('w', 0.0, STAIRS_WIDTH), ('e', 0.0, STAIRS_WIDTH)))
+    geoms += railings(
+        *t2,
+        h2,
+        openings=(('w', 0.0, STAIRS_WIDTH), ('n', s3_x, STAIRS_WIDTH), ('s', ramp_x, STAIRS_WIDTH)),
+    )
+    geoms += railings(*t3, h3, openings=(('s', s3_x, STAIRS_WIDTH),))
+    for x0, x1, top in ((stairs_x1, t1[0], h1), (t1[2], t2[0], h2)):
+        geoms += [wall(x0, side, x1, side, top + RAILING, 0.12, COLORS['railing']) for side in (-half, half)]
+    geoms += [wall(x, t2[3], x, t3[1], h3 + RAILING, 0.12, COLORS['railing']) for x in (s3_x - half, s3_x + half)]
+    geoms += [
+        wall(x, ramp_foot, x, t2[1], h2 + RAILING, 0.12, COLORS['railing']) for x in (ramp_x - half, ramp_x + half)
+    ]
+
+    # things to see and to walk around: columns and crates on the ground, benches and plants up top
+    for x, y in ((0.0, -6.0), (6.0, -6.0), (19.5, 0.0), (-1.5, 6.0), (8.0, 8.0)):
+        geoms.append(cylinder(0.25, 2.5, (x, y, 0.0), COLORS['column']))
+    for _ in range(6):
+        s = rng.uniform(0.4, 0.7)
+        x, y = rng.uniform(1.0, 11.0), rng.uniform(-8.5, -4.5)
+        geoms.append(box((s, s, s), (x, y, 0.5 * s), rng.uniform(0, 1.5), COLORS['crate']))
+    geoms.append(box((1.6, 0.5, 0.45), (7.0, 3.2, h1 + 0.225), 0.0, COLORS['desk']))  # a bench on the terrace
+    geoms.append(cylinder(0.25, 0.9, (5.0, -1.3, h1), COLORS['plant']))
+    geoms.append(cylinder(0.25, 0.9, (17.2, 3.2, h2), COLORS['plant']))
+    geoms.append(box((1.6, 0.5, 0.45), (15.5, 8.4, h3 + 0.225), 0.0, COLORS['desk']))  # one on the lookout
+    geoms = clear_start(geoms)
+
+    waypoints = [(1.5, 0.0), (5.0, 0.0), (9.5, 0.0), (13.0, 0.5), (s3_x, 3.5), (s3_x, 7.5)]
+    return Scenario(
+        'levels',
+        'Split levels',
+        f'Four levels side by side in a hall: the ground, a terrace at {h1:.2f} m, a second at {h2:.2f} m and a '
+        f'lookout at {h3:.2f} m, each reached by a flight of {STEPS} steps ({RISE * 100:.0f} cm rise, '
+        f'{RUN * 100:.0f} cm run, {STAIRS_WIDTH:.1f} m wide), and a {RAMP_DEG:.0f} degree ramp from the second '
+        'terrace back to the ground. Railings on every edge. The goal is on the lookout, three flights up. '
+        'Run it with the terrain map (terrain:=true) and config/stairs_overlay.yaml.',
+        waypoints,
+        geoms,
+        camera=(9.0, 0.0, 16.0, -90.0, -55.0),
+        features={
+            'levels_m': [0.0, h1, h2, h3],
+            'rise_m': RISE,
+            'run_m': RUN,
+            'stairs_width_m': STAIRS_WIDTH,
+            'ramp_deg': RAMP_DEG,
+            'terrain': True,
+        },
+    )
+
+
 # --- writers --------------------------------------------------------------------------------
 
 
@@ -467,7 +590,7 @@ def mujoco_scene(sc):
 
 def scenarios(seed=7):
     rng = random.Random(seed)
-    return [cave(rng), office(rng), warehouse(rng)]
+    return [cave(rng), office(rng), warehouse(rng), levels(rng)]
 
 
 def plot(sc, path):
