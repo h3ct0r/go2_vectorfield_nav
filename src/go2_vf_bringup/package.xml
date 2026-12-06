@@ -8,7 +8,7 @@
     planner, on unitree_firmware_rl's MuJoCo stack (unitree_mujoco, fw_rl_controller, the simulated lidars,
     BIEVR-LIO): the controller overlay, the launch files, an RViz view and a goal client.
   </description>
-  <maintainer email="hector.azpurua@gmail.com">Héctor Azpúrua</maintainer>
+  <maintainer email="hector@dcc.ufmg.br">Héctor Azpúrua</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

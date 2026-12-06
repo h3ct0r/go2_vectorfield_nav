@@ -14,7 +14,7 @@ setup(
     tests_require=['pytest'],
     zip_safe=True,
     maintainer='Héctor Azpúrua',
-    maintainer_email='hector.azpurua@gmail.com',
+    maintainer_email='hector@dcc.ufmg.br',
     description="The Go2 controllers' readiness for a navigation stack, and their keyboard teleop.",
     license='Apache-2.0',
     entry_points={

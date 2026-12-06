@@ -9,7 +9,7 @@
     readiness, on the controller's own event/mode topics. keyboard_teleop drives fw_rl_controller or
     fw_sport_controller from a terminal, with body height on fw_sport_controller.
   </description>
-  <maintainer email="hector.azpurua@gmail.com">Héctor Azpúrua</maintainer>
+  <maintainer email="hector@dcc.ufmg.br">Héctor Azpúrua</maintainer>
   <license>Apache-2.0</license>
 
   <depend>geometry_msgs</depend>
